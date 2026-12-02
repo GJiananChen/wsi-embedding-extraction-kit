@@ -1,0 +1,4 @@
+reference/wsi/
+reference_run/
+*.svs
+__pycache__/

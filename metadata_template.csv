@@ -1,0 +1,2 @@
+slide_id,case_id,diagnosis_local,diagnosis_confirmed_by,ihc_summary,molecular_summary,sample_type,tissue,primary_site,primary_or_recurrence_or_met,pre_or_post_treatment,sex,age_band,scanner_model,scan_magnification,stain_lab,notes
+SITE-0001-A1,SITE-0001,<final diagnosis as reported>,molecular,<key IHC results>,<key molecular results>,resection,soft tissue,thigh,primary,pre,F,40-49,<scanner make and model>,40x,local,example row - delete
