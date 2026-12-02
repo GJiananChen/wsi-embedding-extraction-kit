@@ -1,0 +1,25 @@
+# Exact versions used to produce the reference embeddings (installed by setup.sh).
+# torch 2.7.1 / torchvision 0.22.1 (CUDA 12.6 build) are installed separately by setup.sh.
+timm==0.9.16
+transformers==4.42.4
+tokenizers==0.19.1
+safetensors==0.5.3
+huggingface-hub==0.33.0
+numpy==1.26.4
+scipy==1.15.3
+pandas==2.3.0
+h5py==3.14.0
+pillow==11.2.1
+opencv-python==4.11.0.86
+openslide-python==1.4.2
+openslide-bin==4.0.0.8
+segmentation_models_pytorch==0.5.0
+geopandas==1.1.0
+shapely==2.1.1
+pyproj==3.7.1
+pyogrio==0.11.0
+einops==0.8.1
+einops-exts==0.0.4
+matplotlib==3.10.3
+tqdm==4.67.1
+ipywidgets==8.1.7

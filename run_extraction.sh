@@ -11,11 +11,11 @@
 # on exactly these settings and embeddings made any other way are not comparable.
 set -euo pipefail
 
-WSI_DIR=${1:?slide folder}
-JOB_DIR=${2:?output folder}
+WSI_DIR=$(realpath "${1:?slide folder}")
+JOB_DIR=$(realpath -m "${2:?output folder}")
 GPU=${3:-0}
 BATCH=${4:-256}
-TRIDENT_DIR=${TRIDENT_DIR:-$HOME/trident}
+TRIDENT_DIR=${TRIDENT_DIR:-$(cd "$(dirname "$0")" && pwd)/trident}   # installed by setup.sh
 
 cd "$TRIDENT_DIR"
 for ENCODER in uni_v2 hoptimus0; do

@@ -23,6 +23,7 @@ way are not comparable.
 | File | Purpose |
 |---|---|
 | `README.md` | These instructions |
+| `setup.sh`, `requirements.txt` | One-step installer with the exact package versions we use |
 | `run_extraction.sh` | Runs tissue segmentation, patching and both encoders with our settings |
 | `verify_reference.py` | Checks your installation reproduces our embeddings on a public test slide |
 | `prepare_submission.py` | Strips local paths and filenames from the files and writes a checksum manifest |
@@ -96,11 +97,9 @@ can take from a few hours to a few days.
    automatically. You don't need to do anything.
 5. **Create an access token:** at <https://huggingface.co/settings/tokens>, choose
    *Create new token* → type **Read** → copy the token.
-6. **Log in on the machine that will run the extraction:**
-   ```bash
-   pip install -U "huggingface_hub[cli]"
-   huggingface-cli login        # paste the token when asked
-   ```
+6. **Log in on the machine that will run the extraction.** Do this after installing (section 3),
+   inside the new environment: `conda activate wsi-embed`, then `huggingface-cli login` and paste
+   the token.
 
 To check that the downloaded weights are identical to ours, compare their SHA-256 checksums
 (shown on each model's *Files* tab):
@@ -112,30 +111,44 @@ To check that the downloaded weights are identical to ours, compare their SHA-25
 
 ---
 
-## 3. Install Trident
+## 3. Install
+
+You need **conda**. If you don't have it, install Miniconda first:
+<https://www.anaconda.com/docs/getting-started/miniconda/install> (no administrator rights needed).
 
 ```bash
-# conda or mamba; a Python venv works too
-conda create -n trident python=3.10 -y
-conda activate trident
-
-git clone https://github.com/mahmoodlab/trident.git ~/trident
-cd ~/trident
-git checkout 2c071412fab6d399cc21502050ecf43bae4faec3     # fixed: the version we use
-pip install -e .
-
-# pin the deep-learning stack to our versions
-pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu126
-pip install timm==0.9.16 h5py pandas
+git clone https://github.com/GJiananChen/wsi-embedding-extraction-kit.git
+cd wsi-embedding-extraction-kit
+./setup.sh
 ```
 
-Check that PyTorch can see the GPU:
+No `git`? Use GitHub's green **Code → Download ZIP** button, unzip it, and run `./setup.sh`
+inside the folder.
+
+`setup.sh` takes about 5–10 minutes and downloads about 3 GB. It:
+- creates a conda environment called `wsi-embed` with Python 3.10;
+- installs PyTorch 2.7.1 (CUDA 12.6) and every other package at the exact versions in
+  `requirements.txt`;
+- downloads Trident at the pinned commit into `./trident`.
+
+It finishes by printing your GPU and whether it supports bfloat16. Then log in to Hugging Face in
+the new environment (step 6 of section 2):
+
 ```bash
-python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+conda activate wsi-embed
+huggingface-cli login        # paste your Read token
 ```
 
-If your machine has no internet access, download the two `pytorch_model.bin` files elsewhere and
-put their paths in `~/trident/trident/patch_encoder_models/local_ckpts.json` under `uni_v2` and
+Re-running `setup.sh` is safe; it reuses what is already installed.
+
+**Installing by hand instead:** create a Python 3.10 environment, then run
+`pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu126`
+and `pip install -r requirements.txt`. Clone <https://github.com/mahmoodlab/trident> into
+`./trident`, check out commit `2c071412fab6d399cc21502050ecf43bae4faec3`, and run
+`pip install --no-deps -e ./trident`.
+
+**No internet on the extraction machine:** download the two `pytorch_model.bin` files elsewhere
+and put their paths in `trident/trident/patch_encoder_models/local_ckpts.json` under `uni_v2` and
 `hoptimus0`.
 
 ---
@@ -143,7 +156,7 @@ put their paths in `~/trident/trident/patch_encoder_models/local_ckpts.json` und
 ## 4. Check your installation against our reference slide
 
 ```bash
-git clone https://github.com/GJiananChen/wsi-embedding-extraction-kit.git
+conda activate wsi-embed
 cd wsi-embedding-extraction-kit
 
 # download the public OpenSlide test slide and check it is the expected file
@@ -152,7 +165,7 @@ curl -L -o reference/wsi/CMU-1-Small-Region.svs \
     https://openslide.cs.cmu.edu/download/openslide-testdata/Aperio/CMU-1-Small-Region.svs
 echo "ed92d5a9f2e86df67640d6f92ce3e231419ce127131697fbbce42ad5e002c8a7  reference/wsi/CMU-1-Small-Region.svs" | sha256sum -c
 
-TRIDENT_DIR=~/trident ./run_extraction.sh "$PWD/reference/wsi" "$PWD/reference_run" 0
+./run_extraction.sh reference/wsi reference_run 0
 python verify_reference.py reference_run
 ```
 
@@ -192,8 +205,8 @@ models are normal. If it fails, please send us the output before processing your
 ## 6. Run the extraction
 
 ```bash
-conda activate trident
-TRIDENT_DIR=~/trident ./run_extraction.sh /path/to/slides /path/to/output 0 256
+conda activate wsi-embed
+./run_extraction.sh /path/to/slides /path/to/output 0 256
 #                                         slides folder    output folder  GPU batch
 ```
 
@@ -280,5 +293,7 @@ Please send the folder by a secure transfer method we agree on.
 | `OpenSlideError: Not a JPEG file` on large `.svs` files | A known OpenSlide 4.0 issue with some Aperio BigTIFF files over 4 GB, or a corrupt copy. Re-copy the file; if it persists, send us the slide ID and we will advise. |
 | Slide skipped with an MPP / magnification error | Provide the MPP in a CSV list (see section 5) |
 | `verify_reference.py` reports a different patch count | A segmentation or patching setting was changed, or the wrong Trident commit is installed |
+| `conda: command not found` when running `setup.sh` | Install Miniconda (section 3), open a new terminal, and run `./setup.sh` again |
+| `setup.sh` warns that PyTorch cannot see a GPU | Check `nvidia-smi` works; the NVIDIA driver must support CUDA 12.x |
 
 For questions, please contact the study team that shared this kit with you.
